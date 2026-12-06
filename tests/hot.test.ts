@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  DEV_SERVER_ORIGIN_PLACEHOLDER,
   isAddressInfo,
   removeHotFile,
   resolveDevServerUrl,
@@ -51,6 +52,13 @@ describe('resolveDevServerUrl', () => {
     expect(
       resolveDevServerUrl(v4Loopback, fakeResolvedConfig({ https: {}, host: 'dev.local' })),
     ).toBe('https://dev.local:5173');
+
+    expect(
+      resolveDevServerUrl(
+        v4Wildcard,
+        fakeResolvedConfig({ origin: DEV_SERVER_ORIGIN_PLACEHOLDER }),
+      ),
+    ).toBe('http://localhost:5173');
 
     expect(
       resolveDevServerUrl(

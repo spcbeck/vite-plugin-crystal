@@ -1,7 +1,10 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_LOCAL_ORIGINS,
   DEFAULT_REFRESH_PATHS,
+  isCrystalIgnoredPath,
+  mergeWatchIgnored,
   resolveBase,
   resolveManifest,
   resolveOutDir,
@@ -81,6 +84,70 @@ describe('resolvePluginOptions', () => {
     ).toEqual([{ paths: ['a/**/*.ecr', 'b/**/*.slang'], delay: 0 }]);
 
     expect(resolvePluginOptions({ input: 'a.ts', refresh: [] }).refresh).toEqual([]);
+  });
+
+  it('normalizes assets globs', () => {
+    expect(resolvePluginOptions('src/main.ts').assets).toEqual([]);
+    expect(resolvePluginOptions({ input: 'src/main.ts', assets: ' src/images/** ' }).assets).toEqual([
+      'src/images/**',
+    ]);
+    expect(
+      resolvePluginOptions({
+        input: 'src/main.ts',
+        assets: ['src/images/**', '  ', 'src/fonts/*.woff2'],
+      }).assets,
+    ).toEqual(['src/images/**', 'src/fonts/*.woff2']);
+  });
+});
+
+describe('isCrystalIgnoredPath / mergeWatchIgnored / DEFAULT_LOCAL_ORIGINS', () => {
+  it('ignores only top-level lib, .shards, and bin directories without hiding src/lib', () => {
+    const root = path.resolve('/app');
+    expect(isCrystalIgnoredPath(root, path.join(root, 'lib'))).toBe(true);
+    expect(isCrystalIgnoredPath(root, path.join(root, 'lib', 'kemal', 'src', 'kemal.cr'))).toBe(true);
+    expect(isCrystalIgnoredPath(root, path.join(root, '.shards', 'cache'))).toBe(true);
+    expect(isCrystalIgnoredPath(root, path.join(root, 'bin', 'server'))).toBe(true);
+    expect(isCrystalIgnoredPath(root, 'lib/vite/src/vite.cr')).toBe(true);
+
+    // Must not ignore nested application folders named lib or bin
+    expect(isCrystalIgnoredPath(root, path.join(root, 'src', 'lib', 'utils.ts'))).toBe(false);
+    expect(isCrystalIgnoredPath(root, path.join(root, 'src', 'bin', 'cli.ts'))).toBe(false);
+    expect(isCrystalIgnoredPath(root, path.join(root, 'library', 'book.ts'))).toBe(false);
+  });
+
+  it('merges Crystal ignore matcher with undefined, single, and array watch.ignored values', () => {
+    const root = path.resolve('/app');
+    const none = mergeWatchIgnored(root, undefined);
+    expect(typeof none).toBe('function');
+    if (typeof none === 'function') {
+      expect(none(path.join(root, 'lib', 'pkg'))).toBe(true);
+      expect(none(path.join(root, 'src', 'lib', 'app.ts'))).toBe(false);
+    }
+
+    const single = mergeWatchIgnored(root, 'coverage/**');
+    expect(Array.isArray(single)).toBe(true);
+    if (Array.isArray(single)) {
+      expect(single[0]).toBe('coverage/**');
+      expect(typeof single[1]).toBe('function');
+    }
+
+    const customRegExp = /\.tmp$/;
+    const list = mergeWatchIgnored(root, ['dist/**', customRegExp]);
+    expect(Array.isArray(list)).toBe(true);
+    if (Array.isArray(list)) {
+      expect(list).toHaveLength(3);
+      expect(list[0]).toBe('dist/**');
+      expect(list[1]).toBe(customRegExp);
+      expect(typeof list[2]).toBe('function');
+    }
+  });
+
+  it('allows localhost variants and rejects remote origins in DEFAULT_LOCAL_ORIGINS', () => {
+    expect(DEFAULT_LOCAL_ORIGINS.test('http://localhost:3000')).toBe(true);
+    expect(DEFAULT_LOCAL_ORIGINS.test('https://app.localhost:4000')).toBe(true);
+    expect(DEFAULT_LOCAL_ORIGINS.test('http://127.0.0.1:8080')).toBe(true);
+    expect(DEFAULT_LOCAL_ORIGINS.test('http://[::1]:3000')).toBe(true);
+    expect(DEFAULT_LOCAL_ORIGINS.test('https://evil.example.com')).toBe(false);
   });
 });
 

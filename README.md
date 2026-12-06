@@ -8,7 +8,9 @@ Companion Vite (5–8) plugin for Crystal backends using [`vite-crystal`](https:
 
 ## Features
 
+- **Zero-config Crystal DX:** Automatically ignores top-level Crystal symlink/build directories (`lib/`, `.shards/`, `bin/`) in Vite's file watcher, sets dev `server.cors` for localhost origins, and rewrites asset/CSS URLs to Vite's live dev server origin automatically (even on dynamic ports).
 - **1:1 `vite-crystal` defaults:** Configures `build.manifest: true`, `build.outDir: 'public/build'`, `base: '/build/'` on build, `publicDir: false`, and bundler `input`.
+- **Static template assets (`assets`):** Emits unimported images, fonts, or files matching glob patterns into `.vite/manifest.json` so `Vite.asset_path(...)` works in Crystal templates without importing them from JS.
 - **`public/hot` lifecycle:** Writes the resolved Vite dev server URL (`http://localhost:<port>`, HTTPS, or `server.origin`) to `public/hot` on startup and removes it on server close / exit signals.
 - **Template full-reload (`refresh`):** Watches Crystal templates (`.ecr`, `.slang`, `.html`) and triggers a browser full-reload on save (works with Vite 5–8 and `chokidar` v4).
 - **Built-in Subresource Integrity (`sri`):** Uses Node's built-in `node:crypto` to inject `integrity` hashes into `.vite/manifest.json` (for JS entries, chunks, and extracted CSS files), matching `Vite::Config#integrity = true`.
@@ -25,7 +27,20 @@ Requirements:
 
 ## Quick Start
 
-### 1. Configure `vite.config.ts`
+### 1. Minimal `vite.config.ts` (zero-config defaults)
+
+```ts
+import { defineConfig } from 'vite';
+import crystal from 'vite-plugin-crystal';
+
+export default defineConfig({
+  plugins: [crystal('src/main.ts')],
+});
+```
+
+With just `crystal('src/main.ts')`, `lib/`/`.shards/`/`bin/` are automatically ignored by Vite's watcher, `localhost` CORS and dev `server.origin` rewriting work out of the box, `public/hot` is managed automatically, and production builds emit to `public/build/.vite/manifest.json`.
+
+Or pass an explicit options object:
 
 ```ts
 import { defineConfig } from 'vite';
@@ -37,14 +52,6 @@ export default defineConfig({
       input: ['src/main.ts'],
     }),
   ],
-});
-```
-
-Shorthand form (when defaults fit):
-
-```ts
-export default defineConfig({
-  plugins: [crystal('src/main.ts')],
 });
 ```
 
@@ -72,6 +79,7 @@ Run `npm run dev` alongside your Crystal server — `vite-plugin-crystal` writes
 | `manifest` | `boolean \| string` | `true` | Passed through to `build.manifest`. |
 | `assetUrl` | `string` | `undefined` | Optional CDN base URL used as `base` during `vite build` (e.g. `'https://cdn.example.com/assets'`). |
 | `refresh` | `boolean \| string \| string[] \| RefreshConfig \| RefreshConfig[]` | `true` | Reload browser when matching templates change. `true` watches `DEFAULT_REFRESH_PATHS`. |
+| `assets` | `string \| string[]` | `undefined` | Static asset glob pattern(s) emitted into `.vite/manifest.json` during build for template-only assets. |
 | `sri` | `boolean \| 'sha256' \| 'sha384' \| 'sha512'` | `false` | Inject SRI `integrity` hashes into `.vite/manifest.json` during build (`true` uses `'sha384'`). |
 
 ### Default `refresh` patterns (`DEFAULT_REFRESH_PATHS`)
@@ -122,6 +130,23 @@ Vite.configure do |config|
   config.react = true
   config.integrity = true
 end
+```
+
+### Static Template Assets (`assets`)
+
+Include images or fonts referenced only from Crystal templates (`Vite.asset_path`) in `.vite/manifest.json` during `vite build`:
+
+```ts
+crystal({
+  input: ['src/main.ts'],
+  assets: ['src/images/**', 'src/fonts/**'],
+});
+```
+
+In Crystal ECR templates:
+
+```erb
+<img src="<%= Vite.asset_path("src/images/logo.svg") %>" alt="Logo">
 ```
 
 ## License

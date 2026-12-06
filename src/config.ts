@@ -1,6 +1,8 @@
 import path from 'node:path';
+import type { AnymatchFn, WatchOptions } from 'vite';
 import {
   isRecord,
+  type AssetsOption,
   type CrystalPluginOptions,
   type InputOption,
   type RefreshConfig,
@@ -10,6 +12,17 @@ import {
   type SriAlgorithm,
   type SriOption,
 } from './types.js';
+
+/**
+ * Default local origin pattern allowed for CORS in dev mode (`localhost`, subdomains, `127.0.0.1`, `[::1]`).
+ */
+export const DEFAULT_LOCAL_ORIGINS =
+  /^https?:\/\/(?:(?:[^:]+\.)?localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/;
+
+/**
+ * Top-level Crystal toolchain directories ignored by Vite's dev watcher to prevent symlink loops.
+ */
+export const DEFAULT_IGNORED_CRYSTAL_DIRS = ['lib', '.shards', 'bin'] as const;
 
 /**
  * Default template glob patterns watched when `refresh: true`.
@@ -122,6 +135,59 @@ function resolveSri(sri: SriOption | undefined): SriAlgorithm | null {
   }
 }
 
+function resolveAssets(assets: AssetsOption | undefined): readonly string[] {
+  if (assets === undefined) {
+    return [];
+  }
+  const list = typeof assets === 'string' ? [assets] : assets;
+  const resolved: string[] = [];
+  for (const pattern of list) {
+    const trimmed = pattern.trim();
+    if (trimmed.length > 0) {
+      resolved.push(trimmed);
+    }
+  }
+  return resolved;
+}
+
+/**
+ * Returns `true` when `filePath` is one of `root`'s top-level Crystal toolchain directories
+ * (`lib`, `.shards`, `bin`) or lives inside one — without ignoring nested paths like `src/lib/...`.
+ */
+export function isCrystalIgnoredPath(root: string, filePath: string): boolean {
+  const resolvedRoot = path.resolve(root);
+  const target = path.isAbsolute(filePath)
+    ? path.resolve(filePath)
+    : path.resolve(resolvedRoot, filePath);
+
+  for (const dir of DEFAULT_IGNORED_CRYSTAL_DIRS) {
+    const ignoredDir = path.join(resolvedRoot, dir);
+    if (target === ignoredDir || target.startsWith(`${ignoredDir}${path.sep}`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Merges top-level Crystal ignored directory filtering into an existing `server.watch.ignored` matcher.
+ */
+export function mergeWatchIgnored(
+  root: string,
+  existing: WatchOptions['ignored'],
+): NonNullable<WatchOptions['ignored']> {
+  const ignoreCrystalDirs: AnymatchFn = (testPath: string): boolean =>
+    isCrystalIgnoredPath(root, testPath);
+
+  if (existing === undefined) {
+    return ignoreCrystalDirs;
+  }
+  if (Array.isArray(existing)) {
+    return [...existing, ignoreCrystalDirs];
+  }
+  return [existing, ignoreCrystalDirs];
+}
+
 /**
  * Normalizes user-provided shorthand or full options into a validated `ResolvedCrystalPluginOptions`.
  */
@@ -167,6 +233,7 @@ export function resolvePluginOptions(
     assetUrl,
     refresh: resolveRefresh(normalizedOptions.refresh),
     sri: resolveSri(normalizedOptions.sri),
+    assets: resolveAssets(normalizedOptions.assets),
   };
 }
 

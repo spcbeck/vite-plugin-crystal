@@ -7,6 +7,11 @@ import { isRecord } from './types.js';
 const WILDCARD_HOSTS = new Set(['0.0.0.0', '::', '[::]']);
 
 /**
+ * Sentinel `server.origin` replaced at runtime during `transform` with the live Vite dev server URL.
+ */
+export const DEV_SERVER_ORIGIN_PLACEHOLDER = 'http://__crystal_vite_placeholder__.test';
+
+/**
  * Narrows `httpServer.address()` to a TCP `AddressInfo` (excluding unix socket strings and `null`).
  */
 export function isAddressInfo(address: string | AddressInfo | null): address is AddressInfo {
@@ -44,7 +49,11 @@ export interface DevServerUrlConfig {
  */
 export function resolveDevServerUrl(address: AddressInfo, config: DevServerUrlConfig): string {
   const origin = config.server.origin;
-  if (typeof origin === 'string' && origin.trim().length > 0) {
+  if (
+    typeof origin === 'string' &&
+    origin.trim().length > 0 &&
+    origin.trim().replace(/\/+$/, '') !== DEV_SERVER_ORIGIN_PLACEHOLDER
+  ) {
     return origin.trim().replace(/\/+$/, '');
   }
 
@@ -93,6 +102,7 @@ export function attachHotFileLifecycle(
   server: ViteDevServer,
   hotFilePath: string,
   config: ResolvedConfig,
+  onUrlResolved?: (url: string) => void,
 ): void {
   const httpServer = server.httpServer;
   if (httpServer === null) {
@@ -121,6 +131,7 @@ export function attachHotFileLifecycle(
 
     cleaned = false;
     const url = resolveDevServerUrl(address, config);
+    onUrlResolved?.(url);
     writeHotFile(hotFilePath, url);
 
     process.once('exit', cleanup);

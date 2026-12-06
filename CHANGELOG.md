@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-06
+
+### Added
+
+- Automatic `server.watch.ignored` rules for top-level Crystal directories (`lib/`, `.shards/`, `bin/`) while keeping nested application directories like `src/lib/` watched.
+- Automatic dev `server.cors` defaults allowing `localhost`, `*.localhost`, `127.0.0.1`, and `[::1]` backend origins when `server.cors` is unset.
+- Automatic dev `server.origin` placeholder rewriting in `transform` so imported assets and CSS `url(...)` resolve to Vite's live dev server URL even on dynamic ports or without manual `server.origin`.
+- Static template `assets` glob option emitting unimported assets (e.g., template images/fonts) into `.vite/manifest.json` during `vite build` (with SRI support).
+
 ## [0.1.0] - 2026-12-06
 
 ### Added

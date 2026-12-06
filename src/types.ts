@@ -1,4 +1,9 @@
 /**
+ * Static asset glob patterns included in Vite's build manifest even when not imported in JS/CSS.
+ */
+export type AssetsOption = string | readonly string[];
+
+/**
  * Valid entry input types forwarded to Vite's bundler (`rolldownOptions.input` / `rollupOptions.input`).
  */
 export type InputOption = string | readonly string[] | Readonly<Record<string, string>>;
@@ -59,6 +64,8 @@ export interface CrystalPluginOptions {
   readonly refresh?: RefreshOption;
   /** Inject Subresource Integrity hashes into `.vite/manifest.json` during build (`true` = `'sha384'`). Defaults to `false`. */
   readonly sri?: SriOption;
+  /** Asset glob pattern(s) to emit into the build manifest for template-only assets (e.g. `Vite.asset_path`). */
+  readonly assets?: AssetsOption;
 }
 
 /**
@@ -73,6 +80,7 @@ export interface ResolvedCrystalPluginOptions {
   readonly assetUrl: string | null;
   readonly refresh: readonly ResolvedRefreshConfig[];
   readonly sri: SriAlgorithm | null;
+  readonly assets: readonly string[];
 }
 
 /**
