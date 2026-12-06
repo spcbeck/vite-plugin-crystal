@@ -1,0 +1,58 @@
+{
+  "name": "vite-plugin-crystal",
+  "version": "0.1.0",
+  "description": "Vite plugin for Crystal backends (vite-crystal) — automatic hot file, manifest, template refresh, and SRI",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "peerDependencies": {
+    "vite": ">=5.0.0 <9.0.0"
+  },
+  "scripts": {
+    "clean": "rm -rf dist",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+  },
+  "keywords": [
+    "vite",
+    "vite-plugin",
+    "crystal",
+    "crystal-lang",
+    "vite-crystal",
+    "hmr",
+    "sri"
+  ],
+  "author": "Sean Beck <spbeck@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spcbeck/vite-plugin-crystal.git"
+  },
+  "homepage": "https://github.com/spcbeck/vite-plugin-crystal#readme",
+  "bugs": {
+    "url": "https://github.com/spcbeck/vite-plugin-crystal/issues"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
