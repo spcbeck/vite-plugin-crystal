@@ -1,0 +1,26 @@
+name: Bug Report
+description: Report a bug or Vite integration issue in vite-plugin-crystal
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected Vite dev/build output.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproduction
+      description: Your vite.config.ts snippet and relevant manifest/hot file behavior.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Environment
+      placeholder: e.g. Node 22.x, Vite 8.x, vite-plugin-crystal 0.2.0, macOS/Linux
+    validations:
+      required: true

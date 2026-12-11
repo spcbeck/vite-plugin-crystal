@@ -149,6 +149,19 @@ In Crystal ECR templates:
 <img src="<%= Vite.asset_path("src/images/logo.svg") %>" alt="Logo">
 ```
 
+## Development & Testing
+
+```sh
+npm ci
+npm run typecheck
+npm run build
+npm test
+```
+
+## Contributing
+
+Contributions and questions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, strict TypeScript conventions, and pull request steps, read our [Code of Conduct](CODE_OF_CONDUCT.md), or join [GitHub Discussions](https://github.com/spcbeck/vite-plugin-crystal/discussions).
+
 ## License
 
 [MIT](LICENSE)

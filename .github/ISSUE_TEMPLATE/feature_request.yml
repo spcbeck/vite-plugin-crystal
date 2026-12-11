@@ -1,0 +1,19 @@
+name: Feature Request
+description: Suggest an improvement or Vite workflow capability for vite-plugin-crystal
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What Vite dev server or build workflow does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design
+      description: How should the plugin options or output behave?
+    validations:
+      required: true
